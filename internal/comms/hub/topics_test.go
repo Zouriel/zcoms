@@ -86,7 +86,7 @@ func TestPickTopic(t *testing.T) {
 	}
 }
 
-func TestCheckSendFileCap(t *testing.T) {
+func TestCheckSendFile(t *testing.T) {
 	dir := t.TempDir()
 	small := filepath.Join(dir, "a.png")
 	if err := os.WriteFile(small, []byte("x"), 0o600); err != nil {
@@ -100,12 +100,13 @@ func TestCheckSendFileCap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := f.Truncate(MaxSendFileBytes + 1); err != nil {
+	// A user account is not held to the bot API's 20 MB: no local cap.
+	if err := f.Truncate(100 << 20); err != nil {
 		t.Fatal(err)
 	}
 	f.Close()
-	if err := checkSendFile(big); err == nil || !strings.Contains(err.Error(), "20 MB") {
-		t.Fatalf("big file: %v", err)
+	if err := checkSendFile(big); err != nil {
+		t.Fatalf("big file must be accepted: %v", err)
 	}
 	if err := checkSendFile(dir); err == nil {
 		t.Fatal("a directory must be refused")

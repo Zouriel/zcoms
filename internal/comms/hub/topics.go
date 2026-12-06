@@ -17,9 +17,6 @@ var (
 	_ transport.FileSender = (*telegramTransport)(nil)
 )
 
-// MaxSendFileBytes caps a file sent through the sendfile op (20 MB).
-const MaxSendFileBytes = 20 << 20
-
 // noThreadsError is what a topic op or thread request answers on a transport
 // whose groups have no threads.
 func noThreadsError(transportName string) error {
@@ -119,8 +116,10 @@ func (d *daemon) topicOp(req client.Request, agent bool) (client.Response, error
 	return client.Response{}, fmt.Errorf("unknown op: %s", req.Op)
 }
 
-// checkSendFile refuses what the sendfile op must not upload: a missing path,
-// a directory, or anything over MaxSendFileBytes.
+// checkSendFile refuses what the sendfile op must not upload: a missing path
+// or a directory. There is no size cap here: the account is a user account,
+// not a bot, so the transport's own limit applies (Telegram allows 2 GB, 4 GB
+// with Premium) and an oversized upload fails with the server's error.
 func checkSendFile(path string) error {
 	if strings.TrimSpace(path) == "" {
 		return errors.New("sendfile needs a path")
@@ -131,9 +130,6 @@ func checkSendFile(path string) error {
 	}
 	if !info.Mode().IsRegular() {
 		return fmt.Errorf("%s is not a regular file", path)
-	}
-	if info.Size() > MaxSendFileBytes {
-		return fmt.Errorf("%s is %.1f MB; files are limited to 20 MB", path, float64(info.Size())/(1<<20))
 	}
 	return nil
 }

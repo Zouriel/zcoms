@@ -325,7 +325,7 @@ func init() {
 			"  zc project tasks [done|drop <id> | assign <id> <member>]\n" +
 			"  zc project follow on|off | standup now\n" +
 			"  zc project say [--thread <name|id>] [--file <path>]... [--pin] <text>\n" +
-			"      post an update (and files, photos as photos, 20 MB each) to the\n" +
+			"      post an update (and files, photos as photos) to the\n" +
 			"      project's group; --thread posts in that thread, creating it if needed",
 		DisableFlagParsing: true,
 		SilenceUsage:       true,

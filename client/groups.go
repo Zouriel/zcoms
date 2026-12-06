@@ -89,7 +89,7 @@ func (c *Client) SendWith(transport, to, text string, o SendOptions) (Response, 
 }
 
 // SendFileWith sends a local file (photos as photos, other files as
-// documents, at most 20 MB) quoting o.ReplyTo and posting in o.Thread.
+// documents) quoting o.ReplyTo and posting in o.Thread.
 func (c *Client) SendFileWith(transport, to, path, caption string, o SendOptions) (Response, error) {
 	return c.Do(Request{Op: "sendfile", Transport: transport, To: to, Path: path, Text: caption,
 		ReplyTo: o.ReplyTo, Thread: o.Thread}, time.Now().Add(31*time.Minute))
