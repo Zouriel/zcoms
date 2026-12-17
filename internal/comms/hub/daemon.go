@@ -21,6 +21,7 @@ import (
 	"github.com/Zouriel/zcoms/internal/comms/contacts"
 	"github.com/Zouriel/zcoms/internal/comms/telegram"
 	"github.com/Zouriel/zcoms/internal/comms/transport"
+	"github.com/Zouriel/zcoms/internal/comms/viber"
 	"github.com/Zouriel/zcoms/internal/comms/whatsapp"
 	"github.com/Zouriel/zcoms/internal/config"
 )
@@ -96,8 +97,10 @@ func RunDaemon(tdjson *telegram.TDJSON, clientID int32, store *contacts.Store) e
 
 	// WhatsApp (whatsmeow, in-process). Inert until paired: it sits in
 	// action_required/needs_qr and surfaces the QR on the connectors page.
+	// Viber (RCS protocol client) pairs the same way — linked-device QR.
 	if dir, err := client.DefaultAppDir(); err == nil {
 		d.registry["whatsapp"] = whatsapp.New(filepath.Join(dir, "whatsmeow.db"))
+		d.registry["viber"] = viber.New(filepath.Join(dir, "viber.db"))
 	} else {
 		d.logf("whatsapp transport disabled: %v", err)
 	}
@@ -423,6 +426,45 @@ func (d *daemon) resolveWhatsApp(to string) (string, error) {
 	}
 
 	return whatsapp.JID(addr), nil
+}
+
+// resolveViber turns a phone number, a Viber MID, or a contact's name into a
+// Viber address. The shape mirrors resolveWhatsApp: numbers and MIDs pass
+// through the viber package's normalizer, names are looked up against the group
+// registry and then the contacts directory, and the contact's phone number
+// becomes the address (the gateway resolves number → MID at send).
+func (d *daemon) resolveViber(to string) (string, error) {
+	to = strings.TrimSpace(to)
+	if to == "" {
+		return "", fmt.Errorf("a recipient (number, viber id, or contact name) is required")
+	}
+
+	if viber.LooksLikeAddress(to) {
+		return viber.Recipient(to), nil
+	}
+
+	g, ok, err := d.groupForName("viber", to)
+	if err != nil {
+		return "", err
+	}
+	if ok {
+		return g.NativeID, nil
+	}
+
+	c, ok, err := d.contactFor(to)
+	if err != nil {
+		return "", err
+	}
+	if !ok {
+		return "", fmt.Errorf("no contact matching %q: give a number, or add them to your contacts", to)
+	}
+
+	addr := strings.TrimSpace(c.Address("viber"))
+	if addr == "" {
+		return "", fmt.Errorf("%s has no phone number in your contacts, and Viber needs one", c.Name)
+	}
+
+	return viber.Recipient(addr), nil
 }
 
 // contactFor resolves a name against the contacts directory.

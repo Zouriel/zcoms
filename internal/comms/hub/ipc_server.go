@@ -373,6 +373,8 @@ func (d *daemon) recipient(transportName, to string) (string, error) {
 	switch transportName {
 	case "whatsapp":
 		return d.resolveWhatsApp(to)
+	case "viber":
+		return d.resolveViber(to)
 	default:
 		return to, nil
 	}
