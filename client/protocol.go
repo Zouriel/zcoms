@@ -259,13 +259,13 @@ type Event struct {
 // Contact is a person in the comms-owned contacts directory (comms.db). It is
 // addressing data — every tier resolves "message <name> on whatever channel"
 // through here. Fields are explicit per channel rather than a generic handle
-// list: Phone is the universal number that addresses Telegram and WhatsApp; the
-// per-platform ids override it where a contact's handle differs.
+// list: Phone is the universal number that addresses Telegram, WhatsApp and
+// Viber; the per-platform ids override it where a contact's handle differs.
 type Contact struct {
 	ID       int64    `json:"id,omitempty"`
 	Name     string   `json:"name"`
 	Aliases  []string `json:"aliases,omitempty"`  // alternate names; resolvable, unique across all names+aliases
-	Phone    string   `json:"phone,omitempty"`    // mobile number; addresses Telegram/WhatsApp
+	Phone    string   `json:"phone,omitempty"`    // mobile number; addresses Telegram/WhatsApp/Viber
 	Email    string   `json:"email,omitempty"`    // contact info (not a messaging channel)
 	Telegram string   `json:"telegram,omitempty"` // @handle or id; falls back to Phone
 	WhatsApp string   `json:"whatsapp,omitempty"` // wa id/number; falls back to Phone
@@ -273,15 +273,17 @@ type Contact struct {
 }
 
 // Address returns the contact's address on a platform: the platform-specific id
-// when set, otherwise the Phone number, which reaches both Telegram and
-// WhatsApp. Returns "" when the contact has no
-// usable address there.
+// when set, otherwise the Phone number, which reaches Telegram, WhatsApp and
+// Viber. Returns "" when the contact has no usable address there.
 func (c Contact) Address(platform string) string {
 	switch strings.ToLower(strings.TrimSpace(platform)) {
 	case "telegram":
 		return firstNonEmpty(c.Telegram, c.Phone)
 	case "whatsapp":
 		return firstNonEmpty(c.WhatsApp, c.Phone)
+	case "viber":
+		// Viber is phone-number-based; the gateway resolves number → MID at send.
+		return c.Phone
 	}
 	return ""
 }
